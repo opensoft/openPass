@@ -173,3 +173,16 @@ Everything under `scripts/`, plus `contracts/repository-naming.yaml` and
 `contracts/shape-pin.yaml`. Edit them upstream, not here — a local edit is
 reported as drift. `AGENTS.md` and `CLAUDE.md` have no row and are this
 project's own.
+
+## openPass design and first pilot
+
+openPass is an agent-first credential broker with a small human vault. The
+first feature plans one enrolled agent, one read-only API operation, an
+openWallet grant, and versioned secret custody in Azure Key Vault.
+
+- [Brainstorm overview](https://github.com/opensoft/openPass-spec/blob/001-agent-credential-broker/ideation/brainstorm/openpass-overview.md)
+- [Spec Kit MVP](https://github.com/opensoft/openPass-spec/tree/001-agent-credential-broker/specs/001-agent-credential-broker)
+- [OpenSpec proposal](https://github.com/opensoft/openPass-spec/blob/001-agent-credential-broker/openspec/changes/add-agent-credential-broker/proposal.md)
+
+The planning artifacts are on the spec review branch. The code leg starts as a
+scaffold.
