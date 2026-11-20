@@ -1,0 +1,6 @@
+[submodule "spec"]
+	path = spec
+	url = https://github.com/opensoft/openPass-spec.git
+[submodule "code"]
+	path = code
+	url = https://github.com/opensoft/openPass-code.git
