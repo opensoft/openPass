@@ -174,15 +174,23 @@ Everything under `scripts/`, plus `contracts/repository-naming.yaml` and
 reported as drift. `AGENTS.md` and `CLAUDE.md` have no row and are this
 project's own.
 
-## openPass design and first pilot
+## openPass MVP
 
 openPass is an agent-first credential broker with a small human vault. The
-first feature plans one enrolled agent, one read-only API operation, an
-openWallet grant, and versioned secret custody in Azure Key Vault.
+MVP supports one enrolled agent, one fixed read-only API operation, an
+openWallet grant, and exact-version secret custody in Azure Key Vault. The
+operator can enroll a credential, delegate use, inspect the audit history,
+rotate the credential, and revoke access.
 
-- [Brainstorm overview](https://github.com/opensoft/openPass-spec/blob/001-agent-credential-broker/ideation/brainstorm/openpass-overview.md)
-- [Spec Kit MVP](https://github.com/opensoft/openPass-spec/tree/001-agent-credential-broker/specs/001-agent-credential-broker)
-- [OpenSpec proposal](https://github.com/opensoft/openPass-spec/blob/001-agent-credential-broker/openspec/changes/add-agent-credential-broker/proposal.md)
+The MVP is merged and qualified with disposable fixtures in private QA.
+The qualification used live Keycloak and Azure Key Vault. A real-account
+pilot is the next milestone.
 
-The planning artifacts are on the spec review branch. The code leg starts as a
-scaffold.
+- [Project roadmap](ROADMAP.md)
+- [Brainstorm overview](https://github.com/opensoft/openPass-spec/blob/main/ideation/brainstorm/openpass-overview.md)
+- [MVP specification and acceptance](https://github.com/opensoft/openPass-spec/tree/main/specs/001-agent-credential-broker)
+- [Canonical OpenSpec capability](https://github.com/opensoft/openPass-spec/blob/main/openspec/specs/agent-credential-broker/spec.md)
+- [Archived OpenSpec proposal](https://github.com/opensoft/openPass-spec/blob/main/openspec/changes/archive/2026-11-22-add-agent-credential-broker/proposal.md)
+- [Disposable QA qualification receipt](https://github.com/opensoft/openPass-spec/blob/main/specs/001-agent-credential-broker/receipts/key-vault-test.md)
+- [Code and local verification](https://github.com/opensoft/openPass-code#develop-and-verify-locally)
+- [Hosted code tests](https://github.com/opensoft/openPass-code/actions/workflows/test.yml)
