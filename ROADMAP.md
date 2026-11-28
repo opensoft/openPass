@@ -1,6 +1,6 @@
 # openPass roadmap
 
-**Reviewed November 22, 2026.** The MVP is merged and pinned across the three repositories. Disposable QA qualified the Keycloak operator flow and Azure Key Vault custody. The next release milestone is one explicitly approved internal account using a real workload identity, an authoritative openWallet grant, and one fixed read-only operation.
+**Reviewed November 28, 2026.** The MVP is merged and pinned. Phase 2 qualified the real workload identity, authoritative openWallet grant, and fixed Metadata-read operation in private QA. The next milestone is qualifying a single-account internal pilot.
 
 ## MVP baseline before phase 1
 
@@ -23,13 +23,15 @@
 
 ## 2. Integrate one real issuer and one read-only operation
 
+**Complete.** All three private QA acceptance cases passed independent review, temporary access was retired, and the OpenSpec change was archived. [Acceptance and teardown receipt](https://github.com/opensoft/openPass-code/blob/756d20356a5023b3631859e547abb861a3bc0651/docs/phase2-live-qa-receipt.md) [OpenSpec archive](https://github.com/opensoft/openPass-spec/tree/3dad4ce6d52e5539da840e2c1fe8fbce68044ed4/openspec/changes/archive/2026-11-28-integrate-real-delegation-staging)
+
 **Suggested owners** openWallet and workload identity owners, openPass maintainer, and upstream service owner.
 
 - Select the operator realm and role, enrolled workload and composition, authoritative openWallet issuer, and one upstream account with the narrowest read permission available. Carry the choices and acceptance through a follow-on OpenSpec change.
 - Implement or connect the issuer-side publisher and workload integration. Exercise normal issuance, freshness during steady state, issuer-side revocation, key rollover, and an unavailable or stale snapshot. Measure issuer revocation to broker refusal separately from immediate local revocation on commit.
 - Use the existing fixed operation if the upstream matches its contract. If it differs, specify one bounded connector with a fixed destination, method, request, and result schema.
 
-**Done when** An independently observed staging run uses the selected workload and issuer end to end, attributes the read to the grant and exact credential version, and shows zero custody reads and upstream calls for denied requests.
+**Acceptance result.** The real Metadata read used the exact enrolled credential version. Issuer revocation and feed loss both met their 30-second bounds. Broker-local revocation admitted zero requests after the commit, and denied requests caused zero custody reads or upstream calls.
 
 ## 3. Qualify and run a single-account internal pilot
 
