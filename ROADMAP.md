@@ -35,6 +35,8 @@
 
 ## 3. Qualify and run a single-account internal pilot
 
+**In progress.** The pilot trust profile and workflow are pinned. The dedicated West US QA foundation has a closed vault, four separate workload identities, and a private subnet that denies traffic by default. Target qualification and the live pilot are pending. [OpenSpec change](https://github.com/opensoft/openPass-spec/tree/18252e61969250be7a687ff33176f9759b5f06ba/openspec/changes/qualify-single-account-internal-pilot) [Pilot runbook](https://github.com/opensoft/openPass-code/blob/91ad8c0a85327c0d329e6e059fe0e446b32fef10/docs/phase3-pilot-operations.md)
+
 **Suggested owners** Runtime operations, security reviewer, and upstream account owner. Start environment design while issuer integration is underway.
 
 - Package the tested code from a pinned assembly revision. Establish a private, single-instance runtime with protected configuration, constrained egress, separate Key Vault reader and writer identities, and durable SQLite storage. Prove startup and restart on the target runtime.

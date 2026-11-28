@@ -184,10 +184,11 @@ rotate the credential, and revoke access.
 
 The MVP qualified the operator and custody paths in private QA with live
 Keycloak and Azure Key Vault. Phase 2 qualified a real workload identity,
-issuer grant, and fixed Metadata-read operation. The next milestone is
-a single-account internal pilot.
+issuer grant, and fixed Metadata-read operation. Phase 3 has a pinned
+pilot candidate and a closed QA foundation. Target qualification is pending.
 
 - [Project roadmap](ROADMAP.md)
+- [Phase 3 single-account pilot operations](https://github.com/opensoft/openPass-code/blob/91ad8c0a85327c0d329e6e059fe0e446b32fef10/docs/phase3-pilot-operations.md)
 - [Phase 2 live QA acceptance and teardown](https://github.com/opensoft/openPass-code/blob/756d20356a5023b3631859e547abb861a3bc0651/docs/phase2-live-qa-receipt.md)
 - [Brainstorm overview](https://github.com/opensoft/openPass-spec/blob/main/ideation/brainstorm/openpass-overview.md)
 - [MVP specification and acceptance](https://github.com/opensoft/openPass-spec/tree/main/specs/001-agent-credential-broker)
