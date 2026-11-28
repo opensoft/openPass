@@ -182,11 +182,13 @@ openWallet grant, and exact-version secret custody in Azure Key Vault. The
 operator can enroll a credential, delegate use, inspect the audit history,
 rotate the credential, and revoke access.
 
-The MVP is merged and qualified with disposable fixtures in private QA.
-The qualification used live Keycloak and Azure Key Vault. A real-account
-pilot is the next milestone.
+The MVP qualified the operator and custody paths in private QA with live
+Keycloak and Azure Key Vault. Phase 2 qualified a real workload identity,
+issuer grant, and fixed Metadata-read operation. The next milestone is
+a single-account internal pilot.
 
 - [Project roadmap](ROADMAP.md)
+- [Phase 2 live QA acceptance and teardown](https://github.com/opensoft/openPass-code/blob/756d20356a5023b3631859e547abb861a3bc0651/docs/phase2-live-qa-receipt.md)
 - [Brainstorm overview](https://github.com/opensoft/openPass-spec/blob/main/ideation/brainstorm/openpass-overview.md)
 - [MVP specification and acceptance](https://github.com/opensoft/openPass-spec/tree/main/specs/001-agent-credential-broker)
 - [Canonical OpenSpec capability](https://github.com/opensoft/openPass-spec/blob/main/openspec/specs/agent-credential-broker/spec.md)
