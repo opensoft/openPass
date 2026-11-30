@@ -48,3 +48,16 @@
 ## 4. Expand after the pilot result
 
 Use the pilot evidence to choose the next constraint to lift. A second fixed read or a second enrolled workload can test how well the current model generalizes. Revisit per-tenant isolation, session handling, and the storage and restart model before adding tenants or replicas. Route fresh authentication through a separately approved openMFA integration when a concrete policy calls for it. Browser credential use and any signing integration need their own scope and acceptance. [Design overview](https://github.com/opensoft/openPass-spec/blob/1f64b8bd1f6b2555e764f2cf947cd27f44a56014/ideation/brainstorm/openpass-overview.md)
+
+## 5. Reach 1Password feature parity with openWallet
+
+**Planned.** Deliver an agent-first password manager that people can use on its own. The openPass and openWallet combination is the feature-parity target. Use the published 1Password Individual, Families, Teams, Business, and Developer workflows as the baseline. Record a testable equivalent, supported platforms, and evidence for every baseline workflow before calling the suite feature-complete. [Personal plans](https://1password.com/pricing/personal) · [Teams and Business plans](https://1password.com/pricing/business) · [Developer features](https://www.1password.dev/)
+
+1. **Standalone vault and clients.** Add encrypted personal and shared vaults, password generation, credential management and autofill, desktop, mobile, and browser clients, sync and offline access, and import, export, and recovery. Support human sign-in through the configured provider, including passkeys held by existing providers.
+2. **Sharing and administration.** Add scoped sharing, guest access, permissions, family and organization recovery, security monitoring, SSO and provisioning, policies, and audit and reporting. Cover developer workflows such as CLI and SDK access, SSH and Git signing, and workload secret use with explicit, audited authority.
+3. **OpenWallet passkeys.** OpenWallet provides passkey creation, storage, use, and lifecycle management. OpenPass can display an authorized reference on the login item and hand off to openWallet. The passkey private key and its sync and recovery material stay under openWallet custody. Standalone openPass remains usable with no wallet connection, and users can continue using an external passkey provider.
+4. **Agent use.** Keep the broker's exact-request checks as human vault and developer features expand. Workload identity, a current grant, and a wallet proof are required to use a brokered credential. The openWallet integration can provide the proof to an unattended workload.
+
+**Done when** The standalone vault works without contacting openWallet, the integrated clients pass passkey enrollment and sign-in tests, and the published parity register links each claimed capability to acceptance evidence. The existing agent admission and audit checks also pass.
+
+**Draft OpenSpec changes** `expand-openpass-password-manager` in [openPass-spec](https://github.com/opensoft/openPass-spec) and `add-openwallet-passkey-provider` in [openWallet-spec](https://github.com/opensoft/openWallet-spec).
