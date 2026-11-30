@@ -60,4 +60,4 @@ Use the pilot evidence to choose the next constraint to lift. A second fixed rea
 
 **Done when** The standalone vault works without contacting openWallet, the integrated clients pass passkey enrollment and sign-in tests, and the published parity register links each claimed capability to acceptance evidence. The existing agent admission and audit checks also pass.
 
-**Draft OpenSpec changes** `expand-openpass-password-manager` in [openPass-spec](https://github.com/opensoft/openPass-spec) and `add-openwallet-passkey-provider` in [openWallet-spec](https://github.com/opensoft/openWallet-spec).
+**OpenSpec changes** [openPass password manager](https://github.com/opensoft/openPass-spec/tree/786899b551f5306e5e15f081615a41d4e109c81d/openspec/changes/expand-openpass-password-manager) and [openWallet passkey provider](https://github.com/opensoft/openWallet-spec/tree/74f62aac1faa9d526597e7d226c0539eea4d005f/openspec/changes/add-openwallet-passkey-provider).
