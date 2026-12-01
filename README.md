@@ -187,9 +187,9 @@ To publish a release, land `releases/vX.Y.Z.json` with the tested assembly
 commit and `releases/vX.Y.Z.md` with the release notes. Create an annotated
 `vX.Y.Z` tag at that commit, push the tag, and dispatch **Publish source
 release** on `main` with the tag name. The workflow verifies the tag, the
-assembly's submodule pointers, and both pinned tree digests before publishing.
-For a local packaging check, run
-`python3 scripts/build-source-release.py vX.Y.Z <output-directory>`.
+assembly's submodule pointers, and both pinned tree digests before publishing. It requires all three source repositories to be public.
+To build locally into the `openpass-release-assets` directory under your system temp directory, run
+`python3 scripts/build-source-release.py vX.Y.Z`.
 
 ## openPass MVP
 

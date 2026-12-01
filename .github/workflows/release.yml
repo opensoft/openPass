@@ -31,15 +31,29 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Verify all release source repositories are public
+        run: |
+          set -euo pipefail
+          for repository in openPass openPass-code openPass-spec; do
+            visibility="$(curl --disable --fail --silent --show-error --retry 2 \
+              "https://api.github.com/repos/opensoft/$repository" | jq -r .visibility)"
+            if [[ "$visibility" != public ]]; then
+              echo "::error::The source publisher requires public access to opensoft/$repository"
+              exit 1
+            fi
+          done
+
       - name: Verify pins and build the source bundle
-        run: python3 scripts/build-source-release.py "$RELEASE_TAG" "$RUNNER_TEMP/openpass-release" --verify-tag
+        env:
+          TMPDIR: ${{ runner.temp }}
+        run: python3 scripts/build-source-release.py "$RELEASE_TAG" --verify-tag
 
       - name: Publish and verify release assets
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          out="$RUNNER_TEMP/openpass-release"
+          out="$RUNNER_TEMP/openpass-release-assets"
           bundle="openPass-$RELEASE_TAG-source.tar.gz"
           notes="releases/$RELEASE_TAG.md"
           test -s "$notes"
@@ -70,11 +84,11 @@ jobs:
             echo "::error::Release contains unexpected or missing assets"
             exit 1
           fi
-          mkdir "$out/readback"
+          readback="$(mktemp -d)"
           gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
-            --pattern "$bundle" --pattern SHA256SUMS --dir "$out/readback"
-          cmp "$out/$bundle" "$out/readback/$bundle"
-          cmp "$out/SHA256SUMS" "$out/readback/SHA256SUMS"
+            --pattern "$bundle" --pattern SHA256SUMS --dir "$readback"
+          cmp "$out/$bundle" "$readback/$bundle"
+          cmp "$out/SHA256SUMS" "$readback/SHA256SUMS"
 
           if [[ "$state" == true ]]; then
             gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false
