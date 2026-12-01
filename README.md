@@ -174,6 +174,23 @@ Everything under `scripts/`, plus `contracts/repository-naming.yaml` and
 reported as drift. `AGENTS.md` and `CLAUDE.md` have no row and are this
 project's own.
 
+## Source releases
+
+The assembly repository publishes versioned source bundles. Each bundle includes
+the assembly, its pinned code and specification, a source manifest, and any
+release-specific distribution files listed in that manifest. Use the named
+`openPass-vX.Y.Z-source.tar.gz` asset and verify it with `SHA256SUMS`. The
+GitHub-generated archives contain the assembly tree by itself.
+[GitHub Releases](https://github.com/opensoft/openPass/releases)
+
+To publish a release, land `releases/vX.Y.Z.json` with the tested assembly
+commit and `releases/vX.Y.Z.md` with the release notes. Create an annotated
+`vX.Y.Z` tag at that commit, push the tag, and dispatch **Publish source
+release** on `main` with the tag name. The workflow verifies the tag, the
+assembly's submodule pointers, and both pinned tree digests before publishing.
+For a local packaging check, run
+`python3 scripts/build-source-release.py vX.Y.Z <output-directory>`.
+
 ## openPass MVP
 
 openPass is an agent-first credential broker with a small human vault. The

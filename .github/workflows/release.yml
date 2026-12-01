@@ -1,0 +1,83 @@
+name: Publish source release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing annotated release tag, for example v0.1.0"
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: source-release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'opensoft/openPass' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      RELEASE_TAG: ${{ inputs.tag }}
+      GIT_TERMINAL_PROMPT: "0"
+    steps:
+      - name: Check out the reviewed release workflow
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify pins and build the source bundle
+        run: python3 scripts/build-source-release.py "$RELEASE_TAG" "$RUNNER_TEMP/openpass-release" --verify-tag
+
+      - name: Publish and verify release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/openpass-release"
+          bundle="openPass-$RELEASE_TAG-source.tar.gz"
+          notes="releases/$RELEASE_TAG.md"
+          test -s "$notes"
+
+          # The build already validated the tag's strict numeric version format.
+          state="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq ".[] | select(.tag_name == \"$RELEASE_TAG\") | .draft")"
+          if [[ -z "$state" ]]; then
+            gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
+              --title "openPass $RELEASE_TAG" --notes-file "$notes"
+            state=true
+          fi
+
+          actual_notes="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body)"
+          if [[ "$actual_notes" != "$(cat "$notes")" ]]; then
+            echo "::error::Existing release notes differ from the reviewed notes"
+            exit 1
+          fi
+
+          if [[ "$state" == true ]]; then
+            gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --clobber \
+              "$out/$bundle" "$out/SHA256SUMS"
+          fi
+
+          asset_names="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --json assets --jq '[.assets[].name] | sort | .[]')"
+          if [[ "$asset_names" != "$(printf '%s\n' SHA256SUMS "$bundle")" ]]; then
+            echo "::error::Release contains unexpected or missing assets"
+            exit 1
+          fi
+          mkdir "$out/readback"
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern "$bundle" --pattern SHA256SUMS --dir "$out/readback"
+          cmp "$out/$bundle" "$out/readback/$bundle"
+          cmp "$out/SHA256SUMS" "$out/readback/SHA256SUMS"
+
+          if [[ "$state" == true ]]; then
+            gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false
+          fi
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,url \
+            --jq 'if .isDraft then error("Release is still a draft") else .url end'

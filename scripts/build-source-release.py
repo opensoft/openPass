@@ -1,0 +1,139 @@
+"""Build an openPass source release from a versioned assembly descriptor."""
+
+import argparse
+import gzip
+import hashlib
+import io
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tarfile
+from tempfile import TemporaryDirectory
+
+from repo_shape import load_yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+RELEASES = ROOT / "releases"
+REPOSITORY = "opensoft/openPass"
+LEGS = ("code", "spec")
+VERSION = re.compile(r"v(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)")
+
+
+def git(repository: Path, *args: str) -> bytes:
+    return subprocess.check_output(["git", "-C", str(repository), *args], stdin=subprocess.DEVNULL)
+
+
+def add_git_archive(archive, repository: Path, commit: str, prefix: str, directories: set[str]) -> None:
+    payload = git(repository, "archive", "--format=tar", f"--prefix={prefix}/", commit)
+    with tarfile.open(fileobj=io.BytesIO(payload), mode="r:") as source:
+        for member in source:
+            if member.isdir():
+                if member.name in directories:
+                    continue
+                directories.add(member.name)
+            archive.addfile(member, source.extractfile(member) if member.isfile() else None)
+
+
+def add_bytes(archive, path: str, content: bytes, timestamp: int) -> None:
+    member = tarfile.TarInfo(path)
+    member.size = len(content)
+    member.mtime = timestamp
+    archive.addfile(member, io.BytesIO(content))
+
+
+def prepare_checkout(checkout: Path, commit: str) -> dict:
+    git(ROOT, "clone", "--quiet", "--shared", "--no-checkout", str(ROOT), str(checkout))
+    git(checkout, "checkout", "--quiet", "--detach", commit)
+    modules = git(checkout, "config", "--file", ".gitmodules", "--list").decode().splitlines()
+    expected = {f"submodule.{role}.path={role}" for role in LEGS}
+    expected.update(f"submodule.{role}.url=https://github.com/{REPOSITORY}-{role}.git" for role in LEGS)
+    if set(modules) != expected or len(modules) != len(expected):
+        raise ValueError("The release assembly must use the canonical code and spec repositories")
+    git(checkout, "submodule", "update", "--init", "--checkout", "--depth", "1", "--", *LEGS)
+    subprocess.run(
+        [sys.executable, str(ROOT / "scripts/validate-pins.py"), "--root", str(checkout)],
+        check=True,
+    )
+
+    legs = {}
+    for role in LEGS:
+        pin = load_yaml(checkout / f"contracts/{role}-pin.yaml")
+        if pin["source_repository"] != f"{REPOSITORY}-{role}" or pin["submodule_path"] != role:
+            raise ValueError(f"The {role} pin must name the canonical repository and path")
+        if git(checkout / role, "rev-parse", "HEAD").decode().strip() != pin["commit"]:
+            raise ValueError(f"The {role} checkout differs from its verified pin")
+        legs[role] = {
+            "repository": pin["source_repository"],
+            "commit": pin["commit"],
+            "tree_sha256": pin["digests"]["tree_sha256"],
+        }
+    return legs
+
+
+def write_bundle(checkout: Path, descriptor: dict, provenance: dict, bundle: Path) -> None:
+    version = provenance["version"]
+    commit = provenance["assembly"]["commit"]
+    legs = provenance["legs"]
+    prefix = f"openPass-{version}"
+    timestamp = int(git(checkout, "show", "-s", "--format=%ct", commit).strip())
+    directories: set[str] = set()
+    license_bytes = None
+    if descriptor.get("code_license") == "Apache-2.0":
+        if git(checkout / "code", "ls-tree", "--name-only", legs["code"]["commit"], "--", "LICENSE"):
+            raise ValueError("The pinned code already carries LICENSE")
+        license_bytes = (RELEASES / "Apache-2.0.txt").read_bytes()
+        provenance["added_files"] = {"code/LICENSE": {"spdx": "Apache-2.0",
+            "sha256": hashlib.sha256(license_bytes).hexdigest()}}
+
+    with bundle.open("wb") as raw:
+        with gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as compressed:
+            with tarfile.open(fileobj=compressed, mode="w|") as archive:
+                add_git_archive(archive, checkout, commit, prefix, directories)
+                for role, leg in legs.items():
+                    add_git_archive(archive, checkout / role, leg["commit"], f"{prefix}/{role}", directories)
+                if license_bytes is not None:
+                    add_bytes(archive, f"{prefix}/code/LICENSE", license_bytes, timestamp)
+                manifest = (json.dumps(provenance, sort_keys=True, indent=2) + "\n").encode()
+                add_bytes(archive, f"{prefix}/SOURCE-MANIFEST.json", manifest, timestamp)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("tag", help="release tag in vMAJOR.MINOR.PATCH form")
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--verify-tag", action="store_true", help="require the annotated tag used for publication")
+    args = parser.parse_args()
+    if not VERSION.fullmatch(args.tag):
+        parser.error("expected a release tag in vMAJOR.MINOR.PATCH form")
+
+    descriptor = json.loads((RELEASES / f"{args.tag}.json").read_bytes())
+    commit = descriptor["assembly"]
+    if not re.fullmatch(r"[0-9a-f]{40}", commit) or descriptor.get("code_license") not in (None, "Apache-2.0"):
+        parser.error("invalid release descriptor")
+    subprocess.run(["git", "-C", str(ROOT), "merge-base", "--is-ancestor", commit, "HEAD"], check=True)
+    if args.verify_tag:
+        ref = f"refs/tags/{args.tag}"
+        if git(ROOT, "cat-file", "-t", ref).strip() != b"tag":
+            parser.error("publication requires an annotated tag")
+        if git(ROOT, "rev-parse", f"{ref}^{{commit}}").decode().strip() != commit:
+            parser.error("the release tag does not identify the recorded assembly commit")
+
+    args.output.mkdir(parents=True, exist_ok=True)
+    bundle_name = f"openPass-{args.tag}-source.tar.gz"
+    with TemporaryDirectory(prefix="openpass-release-", dir=args.output) as scratch:
+        checkout = Path(scratch) / "assembly"
+        legs = prepare_checkout(checkout, commit)
+        provenance = {"version": args.tag, "assembly": {"repository": REPOSITORY, "commit": commit}, "legs": legs}
+        bundle = Path(scratch) / bundle_name
+        write_bundle(checkout, descriptor, provenance, bundle)
+        with bundle.open("rb") as source:
+            digest = hashlib.file_digest(source, "sha256").hexdigest()
+        bundle.replace(args.output / bundle_name)
+        (args.output / "SHA256SUMS").write_text(f"{digest}  {bundle_name}\n", encoding="utf-8", newline="\n")
+        print(f"{digest}  {bundle_name}")
+
+
+if __name__ == "__main__":
+    main()
