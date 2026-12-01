@@ -29,26 +29,30 @@ def git(repository: Path, *args: str) -> bytes:
     )
 
 
-def add_git_archive(archive, repository: Path, commit: str, prefix: str, directories: set[str]) -> None:
-    payload = git(repository, "archive", "--format=tar", f"--prefix={prefix}/", commit)
-    with tarfile.open(fileobj=io.BytesIO(payload), mode="r:") as source:
-        for member in source:
-            path = PurePosixPath(member.name)
-            if (not path.is_relative_to(prefix) or ".." in path.parts or "\\" in member.name
-                    or ":" in member.name or not (member.isfile() or member.isdir())):
-                raise ValueError(f"Unsafe archive entry: {member.name!r}")
-            member.name = path.as_posix()
-            if member.isdir():
-                if member.name in directories:
-                    continue
-                directories.add(member.name)
-            archive.addfile(member, source.extractfile(member) if member.isfile() else None)
+def add_git_tree(archive, repository: Path, commit: str, prefix: str, gitlinks=()) -> None:
+    timestamp = int(git(repository, "show", "-s", "--format=%ct", commit).strip())
+    for record in git(repository, "ls-tree", "-r", "-z", commit).split(b"\0"):
+        if not record:
+            continue
+        metadata, raw_path = record.split(b"\t", 1)
+        mode, kind, oid = metadata.decode("ascii").split(" ")
+        path = raw_path.decode("utf-8")
+        if mode == "160000" and kind == "commit" and path in gitlinks:
+            continue
+        relative = PurePosixPath(path)
+        if (relative.is_absolute() or not relative.parts or relative.as_posix() != path
+                or ".." in relative.parts or "\\" in path or ":" in path
+                or kind != "blob" or mode not in ("100644", "100755")):
+            raise ValueError(f"Unsafe or unsupported source path: {path!r}")
+        content = git(repository, "cat-file", "blob", oid)
+        add_bytes(archive, f"{prefix}/{path}", content, timestamp, mode=int(mode, 8) & 0o777)
 
 
-def add_bytes(archive, path: str, content: bytes, timestamp: int) -> None:
+def add_bytes(archive, path: str, content: bytes, timestamp: int, mode: int = 0o644) -> None:
     member = tarfile.TarInfo(path)
     member.size = len(content)
     member.mtime = timestamp
+    member.mode = mode
     archive.addfile(member, io.BytesIO(content))
 
 
@@ -87,7 +91,6 @@ def write_bundle(checkout: Path, descriptor: dict, provenance: dict, bundle: Pat
     legs = provenance["legs"]
     prefix = f"openPass-{version}"
     timestamp = int(git(checkout, "show", "-s", "--format=%ct", commit).strip())
-    directories: set[str] = set()
     license_bytes = None
     if descriptor.get("code_license") == APACHE_LICENSE:
         if git(checkout / "code", "ls-tree", "--name-only", legs["code"]["commit"], "--", "LICENSE"):
@@ -102,9 +105,9 @@ def write_bundle(checkout: Path, descriptor: dict, provenance: dict, bundle: Pat
         gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as compressed,
         tarfile.open(fileobj=compressed, mode="w|") as archive,
     ):
-        add_git_archive(archive, checkout, commit, prefix, directories)
+        add_git_tree(archive, checkout, commit, prefix, gitlinks=LEGS)
         for role, leg in legs.items():
-            add_git_archive(archive, checkout / role, leg["commit"], f"{prefix}/{role}", directories)
+            add_git_tree(archive, checkout / role, leg["commit"], f"{prefix}/{role}")
         if license_bytes is not None:
             add_bytes(archive, f"{prefix}/code/LICENSE", license_bytes, timestamp)
         manifest = (json.dumps(provenance, sort_keys=True, indent=2) + "\n").encode()
