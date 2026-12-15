@@ -191,6 +191,38 @@ assembly's submodule pointers, and both pinned tree digests before publishing. I
 To build locally into the `openpass-release-assets` directory under your system temp directory, run
 `python3 scripts/build-source-release.py vX.Y.Z`.
 
+## Check the openWallet release for passkey compatibility
+
+The standalone vault runs without this check or an openWallet installation.
+For integrated qualification, use the approved openPass checkout and a local
+openWallet assembly with both submodules initialized. Fetch the approved
+release tag and pinned objects first. Supply the full wallet assembly commit
+from the independent release approval record. A local tag alone cannot
+establish approval.
+
+From the openPass assembly root, with Python 3.10+ and the Node version in
+`code/.node-version`, run the following commands.
+
+```sh
+python3 -m unittest discover -s scripts -p test_check_wallet_release.py
+python3 scripts/check_wallet_release.py "$WALLET_ASSEMBLY" "$APPROVED_TAG" "$APPROVED_COMMIT"
+```
+
+The checker reads the wallet inventory from the tag, verifies both wallet
+pins and every listed raw Git blob, then runs both conformance checks from
+the code pinned by openPass HEAD. It does not execute wallet code or change
+the pins. Save the JSON receipt and the exit status with the candidate evidence.
+
+| Exit | Result |
+| --- | --- |
+| 0 | The pinned openPass consumer passed lookup and handoff replay. |
+| 3 | The inventory verifies but lacks required artifacts. Both replays were withheld. |
+| 1 or 2 | Inputs, invocation or verification failed. |
+
+Provider authorization, account binding, supported clients and release approval
+still require their own evidence. Use [the development replay instructions](code/docs/openwallet-lookup-conformance.md)
+to investigate proposed fixtures separately. Keep all passkey secrets in openWallet.
+
 ## openPass MVP
 
 openPass is an agent-first credential broker with a small human vault. The
