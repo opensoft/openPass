@@ -40,7 +40,7 @@ def require(ok, message):
 
 def git(repo: Path, *args: str) -> bytes:
     return subprocess.check_output(
-        ["git", "--no-optional-locks", "--no-replace-objects", "-C", str(repo), *args],
+        ["git", "--no-optional-locks", "--no-replace-objects", *args], cwd=repo,
         stdin=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=45,
     )
 
@@ -88,9 +88,11 @@ def leg_pin(root, revision, product, role):
 
 
 def release_commit(wallet, tag, approved):
-    require(re.fullmatch(r"wallet-v[0-9]+(?:\.[0-9]+)+", tag), "Expected a wallet release tag")
+    if not re.fullmatch(r"wallet-v\d+(?:\.\d+)+", tag, re.ASCII):
+        raise ValueError("Expected a wallet release tag")
     require(re.fullmatch("[0-9a-f]{40}", approved), "Expected the approved full commit ID")
-    actual = git(wallet, "rev-parse", "--verify", f"refs/tags/{tag}^{{commit}}").decode().strip()
+    ref = f"refs/tags/{tag}^{{commit}}"
+    actual = git(wallet, "rev-parse", "--verify", "--end-of-options", ref).decode().strip()
     require(actual == approved, "Wallet tag does not resolve to the approved commit")
     return actual
 

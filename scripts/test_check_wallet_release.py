@@ -37,13 +37,33 @@ def inventory(paths):
 
 
 class ReleaseTests(unittest.TestCase):
+    def test_wallet_directory_is_separate_from_git_arguments(self):
+        wallet = Path("wallet checkout") / "release files"
+        with patch.object(subprocess, "check_output", return_value=COMMIT.encode()) as run:
+            self.assertEqual(gate.release_commit(wallet, TAG, COMMIT), COMMIT)
+            run.assert_called_once()
+            self.assertEqual(run.call_args.kwargs["cwd"], wallet)
+            self.assertEqual(run.call_args.args[0], [
+                "git", "--no-optional-locks", "--no-replace-objects", "rev-parse", "--verify",
+                "--end-of-options", "refs/tags/" + TAG + "^{commit}",
+            ])
+
+    def test_invalid_release_inputs_stop_before_git(self):
+        with patch.object(gate, "git") as read:
+            for label in ("main", "--help", "wallet-v1", "wallet-v1.6/other", "wallet-v\uff11.\uff16", TAG + "\n"):
+                with self.subTest(tag=label), self.assertRaisesRegex(ValueError, "release tag"):
+                    gate.release_commit(WALLET, label, COMMIT)
+            with self.assertRaisesRegex(ValueError, "full commit"):
+                gate.release_commit(WALLET, TAG, COMMIT[:8])
+            read.assert_not_called()
+
     def test_tag_is_bound_to_approved_commit(self):
         with patch.object(gate, "git", return_value=COMMIT.encode()) as read:
             self.assertEqual(gate.release_commit(WALLET, TAG, COMMIT), COMMIT)
-            read.assert_called_once_with(WALLET, "rev-parse", "--verify", "refs/tags/" + TAG + "^{commit}")
-            for label, revision in ((TAG, "9" * 40), ("main", COMMIT), (TAG, COMMIT[:8])):
-                with self.subTest(tag=label, revision=revision), self.assertRaises(ValueError):
-                    gate.release_commit(WALLET, label, revision)
+            read.assert_called_once_with(WALLET, "rev-parse", "--verify", "--end-of-options",
+                                         "refs/tags/" + TAG + "^{commit}")
+            with self.assertRaisesRegex(ValueError, "approved commit"):
+                gate.release_commit(WALLET, TAG, "9" * 40)
 
     def test_pin_matches_gitlink_and_full_tree(self):
         pin = f"""schema_version: 1
