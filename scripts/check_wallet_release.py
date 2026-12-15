@@ -87,14 +87,21 @@ def leg_pin(root, revision, product, role):
     return commit
 
 
-def release_commit(wallet, tag, approved):
+def resolve_release(wallet, tag, approved):
     if not re.fullmatch(r"wallet-v\d+(?:\.\d+)+", tag, re.ASCII):
         raise ValueError("Expected a wallet release tag")
     require(re.fullmatch("[0-9a-f]{40}", approved), "Expected the approved full commit ID")
-    ref = f"refs/tags/{tag}^{{commit}}"
+    # Only a locally listed release can supply the ref and inventory filename.
+    names = git(wallet, "for-each-ref", "--format=%(refname:strip=2)", "refs/tags/wallet-v*")
+    requested = tag.encode("ascii")
+    match = next((name for name in names.split(b"\n") if name == requested), None)
+    if match is None:
+        raise ValueError("Wallet release tag is missing")
+    release = match.decode("ascii")
+    ref = f"refs/tags/{release}^{{commit}}"
     actual = git(wallet, "rev-parse", "--verify", "--end-of-options", ref).decode().strip()
     require(actual == approved, "Wallet tag does not resolve to the approved commit")
-    return actual
+    return release, actual
 
 
 def sha256(data):
@@ -148,7 +155,7 @@ def replay(code, commit, inputs):
 
 
 def verify(root, wallet, tag, approved):
-    commit = release_commit(wallet, tag, approved)
+    tag, commit = resolve_release(wallet, tag, approved)
     pins = {role: leg_pin(wallet, commit, "openWallet", role) for role in ("spec", "code")}
     raw = blob(wallet, commit, f"contracts/releases/{tag}.digests.yaml")
     count, artifacts = verify_inventory(wallet, pins, tag, raw)
