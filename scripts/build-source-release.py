@@ -18,7 +18,10 @@ ROOT = Path(__file__).resolve().parents[1]
 RELEASES = ROOT / "releases"
 REPOSITORY = "opensoft/openPass"
 LEGS = ("code", "spec")
-VERSION = re.compile(r"v(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)", re.ASCII)
+NUMBER = r"(?:0|[1-9]\d*)"
+VERSION = re.compile(
+    rf"v{NUMBER}\.{NUMBER}\.{NUMBER}(?:-(?:alpha|beta|rc)(?:\.{NUMBER})?)?", re.ASCII,
+)
 APACHE_LICENSE = "Apache-2.0"
 OUTPUT = Path(gettempdir()) / "openpass-release-assets"
 

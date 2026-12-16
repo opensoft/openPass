@@ -183,13 +183,26 @@ release-specific distribution files listed in that manifest. Use the named
 GitHub-generated archives contain the assembly tree by itself.
 [GitHub Releases](https://github.com/opensoft/openPass/releases)
 
-To publish a release, land `releases/vX.Y.Z.json` with the tested assembly
-commit and `releases/vX.Y.Z.md` with the release notes. Create an annotated
-`vX.Y.Z` tag at that commit, push the tag, and dispatch **Publish source
-release** on `main` with the tag name. The workflow verifies the tag, the
-assembly's submodule pointers, and both pinned tree digests before publishing. It requires all three source repositories to be public.
-To build locally into the `openpass-release-assets` directory under your system temp directory, run
-`python3 scripts/build-source-release.py vX.Y.Z`.
+Use a stable tag like `v0.2.0` or suffix it with `-alpha`, `-beta` or `-rc`.
+Each suffix accepts an optional numeric iteration such as `-rc.1`. The
+publisher marks previews as GitHub prereleases and keeps the stable release
+as Latest.
+
+To review a candidate, add `releases/<tag>.json` with the tested assembly
+commit and `releases/<tag>.md` with release notes. Rehearse without a tag
+from the assembly checkout using Python 3.11 or later.
+
+```sh
+python3 scripts/build-source-release.py v0.2.0-alpha
+(cd "$(python3 -c 'import tempfile; print(tempfile.gettempdir())')/openpass-release-assets" && sha256sum -c SHA256SUMS)
+```
+
+For publication, merge the reviewed descriptor and notes. Create and push an
+annotated tag at the **recorded assembly commit**. Dispatch **Publish source
+release** on `main` with that tag. The workflow checks public access to all
+three repos, verifies the tag and both pins, and compares the uploaded assets
+with the local build before publishing. A release with different notes or a
+different prerelease designation stops the workflow.
 
 ## Check the openWallet release for passkey compatibility
 

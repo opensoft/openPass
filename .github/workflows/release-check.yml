@@ -1,0 +1,55 @@
+name: Check source release
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/release*.yml"
+      - "releases/**"
+      - "scripts/*source*release*.py"
+
+permissions:
+  contents: read
+
+jobs:
+  source-release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Test version selection and tag verification
+        run: python3 -m unittest discover -s scripts -p test_source_release.py -v
+
+      - name: Rehearse source packaging without publishing
+        env:
+          GIT_TERMINAL_PROMPT: "0"
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          git diff --name-only -z --diff-filter=AMR "$BASE_SHA" HEAD -- \
+            'releases/v*.json' 'releases/v*.md' > "$RUNNER_TEMP/changed-releases"
+          declare -A tags=()
+          while IFS= read -r -d '' file; do
+            tag="$(basename -- "$file")"
+            [[ "$tag" =~ ^v[0-9a-z.-]+$ ]]
+            tags["${tag%.*}"]=1
+          done < "$RUNNER_TEMP/changed-releases"
+          if (( ${#tags[@]} == 0 )); then
+            tags[v0.2.0-alpha]=1
+          fi
+          for tag in "${!tags[@]}"; do
+            test -s "releases/$tag.md"
+            test -s "releases/$tag.json"
+            for build in first second; do
+              export TMPDIR="$RUNNER_TEMP/$build"
+              mkdir -p "$TMPDIR"
+              python3 scripts/build-source-release.py "$tag"
+              (cd "$TMPDIR/openpass-release-assets" && sha256sum -c SHA256SUMS)
+            done
+            for asset in "openPass-$tag-source.tar.gz" SHA256SUMS; do
+              cmp "$RUNNER_TEMP/first/openpass-release-assets/$asset" "$RUNNER_TEMP/second/openpass-release-assets/$asset"
+            done
+          done
