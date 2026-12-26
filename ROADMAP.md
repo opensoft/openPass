@@ -1,6 +1,16 @@
 # openPass roadmap
 
-**Reviewed November 28, 2026.** The MVP is merged and pinned. Phase 2 qualified the real workload identity, authoritative openWallet grant, and fixed Metadata-read operation in private QA. The next milestone is qualifying a single-account internal pilot.
+**Updated December 20, 2026.** The MVP is merged and pinned. Phase 2 qualified the real workload identity, authoritative openWallet grant, and fixed Metadata-read operation in private QA. The [standalone vault beta](https://github.com/opensoft/openPass/releases/tag/v0.2.0-beta) shipped on December 18. The next release target is the second beta.
+
+## Standalone release schedule
+
+| Target date | GitHub milestone | Focus |
+| --- | --- | --- |
+| December 23, 2026 | [v0.2.0-beta.2](https://github.com/opensoft/openPass/milestone/7) | Test Chromium sign-in and search, the organization vault picker, and trusted-device management. |
+| December 30, 2026 | [v0.2.0-rc.1](https://github.com/opensoft/openPass/milestone/8) | Freeze features, pin the candidate, and verify installation, upgrades, rollback, and security regressions. |
+| January 6, 2027 | [v0.2.0](https://github.com/opensoft/openPass/milestone/3) | Target the first stable standalone release for qualified non-Apple clients, subject to independent assessment, support readiness, and release approval. |
+
+These dates are planning targets. The Chrome Web Store listing stays in draft. The Phase 3 live pilot remains closed pending separate security signoff and approval of a live window.
 
 ## MVP baseline before phase 1
 
@@ -51,7 +61,7 @@ Use the pilot evidence to choose the next constraint to lift. A second fixed rea
 
 ## 5. Reach 1Password feature parity with openWallet
 
-**Planned.** Deliver an agent-first password manager that people can use on its own. The openPass and openWallet combination is the feature-parity target. Use the published 1Password Individual, Families, Teams, Business, and Developer workflows as the baseline. Record a testable equivalent, supported platforms, and evidence for every baseline workflow before calling the suite feature-complete. [Personal plans](https://1password.com/pricing/personal) · [Teams and Business plans](https://1password.com/pricing/business) · [Developer features](https://www.1password.dev/)
+**In progress.** Deliver an agent-first password manager that people can use on its own. The openPass and openWallet combination is the feature-parity target. Use the published 1Password Individual, Families, Teams, Business, and Developer workflows as the baseline. Record a testable equivalent, supported platforms, and evidence for every baseline workflow before calling the suite feature-complete. [Personal plans](https://1password.com/pricing/personal) · [Teams and Business plans](https://1password.com/pricing/business) · [Developer features](https://www.1password.dev/)
 
 1. **Standalone vault and clients.** Add encrypted personal and shared vaults, password generation, credential management and autofill, desktop, mobile, and browser clients, sync and offline access, and import, export, and recovery. Support human sign-in through the configured provider, including passkeys held by existing providers.
 2. **Sharing and administration.** Add scoped sharing, guest access, permissions, family and organization recovery, security monitoring, SSO and provisioning, policies, and audit and reporting. Cover developer workflows such as CLI and SDK access, SSH and Git signing, and workload secret use with explicit, audited authority.
