@@ -21,7 +21,7 @@ leg_role: spec
 source_repository: opensoft/openPass-spec
 submodule_path: "spec"
 
-commit: "6e91330d9595420b02e328b0ce736a8970673dc6"
+commit: "961e1a5d7e8b6541f572813ecf0e4945f254e10e"
 revision_kind: commit
 
 digest_algorithm: sha256
@@ -36,7 +36,7 @@ digest_algorithm: sha256
 # <oid>`, so a leg's own pin moving is drift too.
 digest_definition: sorted-ls-tree-r-v1
 digests:
-  tree_sha256: "7f9b4c340cfd2e676d8e604c7525ed2ee098ad1d0e0ec140c6a5c0e820a21ffd"
+  tree_sha256: "28467c96374672a751fdc0fe9556b342b8cab9cc13f4fe9968008c1412d7204f"
 
 verify_pin: scripts/validate-pins.py
 resync_runbook: "README.md#the-lockstep-invariant"
