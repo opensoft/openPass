@@ -13,12 +13,17 @@ permissions:
 jobs:
   source-release:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
 
       - name: Test version selection and tag verification
         run: python3 -m unittest discover -s scripts -p test_source_release.py -v
@@ -52,4 +57,23 @@ jobs:
             for asset in "openPass-$tag-source.tar.gz" SHA256SUMS; do
               cmp "$RUNNER_TEMP/first/openpass-release-assets/$asset" "$RUNNER_TEMP/second/openpass-release-assets/$asset"
             done
+          done
+
+      - name: Verify extracted source package
+        run: |
+          set -euo pipefail
+          for archive in "$RUNNER_TEMP"/first/openpass-release-assets/openPass-v*-source.tar.gz; do
+            test -f "$archive"
+            name="$(basename -- "$archive" -source.tar.gz)"
+            destination="$RUNNER_TEMP/extracted/$name"
+            mkdir -p "$destination"
+            tar -xzf "$archive" -C "$destination"
+            code="$destination/$name/code"
+            test -s "$code/package-lock.json"
+            (
+              cd "$code"
+              npm ci --ignore-scripts --no-audit --no-fund
+              npm run typecheck
+              npm test
+            )
           done
